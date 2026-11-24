@@ -95,7 +95,7 @@ double dot(const Vec<N>& a, const Vec<N>& b) {
     return result;
 }
 
-Vec<3> cross(const Vec<3>& a, const Vec<3>& b) {
+inline Vec<3> cross(const Vec<3>& a, const Vec<3>& b) {
     assert(false); // not implemented
 }
 
@@ -109,5 +109,9 @@ std::ostream& operator<<(std::ostream& stream, const Vec<N>& v) {
     s += std::to_string(v[N-1]);
     return stream << '<' << s << '>';
 }
+
+typedef Vec<2> Vec2;
+typedef Vec<3> Vec3;
+typedef Vec<4> Vec4;
 
 #endif // VEC_HPP

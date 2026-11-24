@@ -8,8 +8,10 @@
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
 
+#include "rasterizer.h"
 #include "vec.hpp"
 #include "matrix.hpp"
+#include <algorithm>
 
 // todo read https://github.com/ocornut/imgui/blob/master/examples/example_sdl3_sdlrenderer3/main.cpp
 
@@ -22,7 +24,7 @@ int main (int argc, char *argv[]) {
     }
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
-    if (!SDL_CreateWindowAndRenderer("examples/renderer/clear", 640, 480, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
+    if (!SDL_CreateWindowAndRenderer("Cube Wireframe with Linear Transformations", 1920, 1080, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
         SDL_Log("Couldn't create window/renderer: %s", SDL_GetError());
         SDL_Quit();
         return 1;
@@ -60,9 +62,15 @@ int main (int argc, char *argv[]) {
     std::cout << mat * mat2 << std::endl;
     std::cout << mat * test << std::endl;
 
+    // renderer
+
+    Rasterizer rasterizer{};
+
     // main loop
     bool quit{false};
     SDL_Event event;
+
+    double scale;
 
     while (!quit) {
         while (SDL_PollEvent(&event)) {
@@ -80,12 +88,38 @@ int main (int argc, char *argv[]) {
         ImGui::NewFrame();
         ImGui::ShowDemoWindow();
 
+        ImGui::Begin("hi");
+            float minscale = 0;
+            ImGui::DragScalar("scale", ImGuiDataType_Double, &scale, 0.01, &minscale, nullptr);
+
+            ImGui::Text("Matrix");
+            ImGui::PushID("matrix row 1");
+                ImGui::DragScalarN("", ImGuiDataType_Double, rasterizer.projection.elements, 3, 0.01);
+            ImGui::PopID();
+            ImGui::PushID("matrix row 2");
+                ImGui::DragScalarN("", ImGuiDataType_Double, rasterizer.projection.elements + 3, 3, 0.01);
+            ImGui::PopID();
+        ImGui::End();
+
         ImGui::Render();
 
-        SDL_SetRenderDrawColorFloat(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE_FLOAT);  // draw black
-
         /* clear the window to the draw color. */
+        SDL_SetRenderDrawColorFloat(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE_FLOAT);  // draw black
         SDL_RenderClear(renderer);
+
+        // do rast
+        SDL_SetRenderDrawColorFloat(renderer, 0, 1.0f, 0, SDL_ALPHA_OPAQUE_FLOAT);
+        int winw, winh;
+        SDL_GetWindowSizeInPixels(window, &winw, &winh);
+        int size = std::min(winw, winh);
+        rasterizer.wireframe(renderer, 0, 0, size, size, scale);
+
+        SDL_SetRenderDrawColorFloat(renderer, 0.2, 0.2, 0.2, SDL_ALPHA_OPAQUE_FLOAT);  // draw black
+        SDL_RenderFillRect(renderer, new SDL_FRect{(float)size, 0, (float)(winw-size), (float)(winh)});
+        SDL_RenderFillRect(renderer, new SDL_FRect{0,(float)size, (float)(winw), (float)(winh-size)});
+
+
+        // render imgui window
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
 
 
