@@ -22,6 +22,9 @@ add_library(imgui
         ${imgui_external_SOURCE_DIR}/imgui_widgets.cpp
         ${imgui_external_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
         ${imgui_external_SOURCE_DIR}/backends/imgui_impl_sdlrenderer3.cpp
+
+
+
 )
 target_include_directories(imgui PUBLIC ${imgui_external_SOURCE_DIR})
 target_include_directories(imgui PUBLIC ${imgui_external_SOURCE_DIR}/backends)
@@ -29,7 +32,8 @@ target_link_libraries(imgui PRIVATE SDL3::SDL3)
 
 
 add_executable(rasterizerla main.cpp
-    rasterizer.h rasterizer.cpp)
+    rasterizer.h rasterizer.cpp
+    vec.hpp)
 
 target_link_libraries(rasterizerla PRIVATE SDL3::SDL3)
 target_link_libraries(rasterizerla PRIVATE imgui)

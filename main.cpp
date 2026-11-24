@@ -6,7 +6,10 @@
 
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
-#include "imgui_impl_sdlrenderer3.h"
+#include <imgui_impl_sdlrenderer3.h>
+
+#include "vec.hpp"
+#include "matrix.hpp"
 
 // todo read https://github.com/ocornut/imgui/blob/master/examples/example_sdl3_sdlrenderer3/main.cpp
 
@@ -37,6 +40,25 @@ int main (int argc, char *argv[]) {
     ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
     ImGui_ImplSDLRenderer3_Init(renderer);
 
+
+    // test
+
+
+    Vec<3> test{1,2,8};
+    std::cout << 1 * test + test - test * 1 << std::endl;
+    std::cout << dot<3>({2,-3,5}, {4,1,-2}) << std::endl;
+    Matrix<3,3> mat{
+        1,0,0,
+        0,1,0,
+        0,0,1
+    };
+    Matrix<3,3> mat2{
+        5,2,4,
+        1,-29,3,
+        0.4,8.2,1
+    };
+    std::cout << mat * mat2 << std::endl;
+    std::cout << mat * test << std::endl;
 
     // main loop
     bool quit{false};
