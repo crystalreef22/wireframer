@@ -7,12 +7,12 @@
 
 template <size_t ROWS, size_t COLS>
 struct Matrix {
-    double elements[ROWS*COLS];
+    float elements[ROWS*COLS];
 
-    inline double& operator[](size_t row, size_t col) {
+    inline float& operator[](size_t row, size_t col) {
         return elements[row*COLS+col];
     }
-    inline const double& operator[](size_t row, size_t col) const {
+    inline const float& operator[](size_t row, size_t col) const {
         return elements[row*COLS+col];
     }
 
@@ -20,30 +20,43 @@ struct Matrix {
 
     inline Matrix<ROWS, COLS>& operator+=(const Matrix<ROWS,COLS> &v) {
         for (size_t i = 0; i < ROWS*COLS; i++) {
-            elements[i] = elements[i] + v[i];
+            elements[i] = elements[i] + v.elements[i];
         }
         return *this;
     }
 
     inline Matrix<ROWS,COLS>& operator-=(const Matrix<ROWS,COLS> &v) {
         for (size_t i = 0; i < ROWS*COLS; i++) {
-            elements[i] = elements[i] - v[i];
+            elements[i] = elements[i] - v.elements[i];
         }
         return *this;
     }
 
     // scalar multiplication
-    inline Matrix<ROWS,COLS>& operator*=(double v) {
+    inline Matrix<ROWS,COLS>& operator*=(float v) {
         for (size_t i = 0; i < ROWS*COLS; i++) {
             elements[i] = elements[i] * v;
         }
         return *this;
     }
-    inline Matrix<ROWS,COLS>& operator/=(double v) {
+    inline Matrix<ROWS,COLS>& operator/=(float v) {
         for (size_t i = 0; i < ROWS*COLS; i++) {
             elements[i] = elements[i] / v;
         }
         return *this;
+    }
+    std::string toString() const {
+        std::string s{'\n'};
+        for (size_t row = 0; row < ROWS; row++) {
+            for (size_t col = 0; col < COLS - 1; col++) {
+                s += std::to_string(elements[row*COLS+col]);
+                s += "\t";
+            }
+            s += std::to_string(elements[row*COLS+COLS-1]);
+            s += "\n";
+        }
+        s.pop_back();
+        return s;
     }
 };
 
@@ -65,13 +78,13 @@ inline Matrix<ROWS,COLS> operator-(Matrix<ROWS,COLS> a, const Matrix<ROWS,COLS> 
 // scalar multiplication
 
 template <size_t ROWS, size_t COLS>
-inline Matrix<ROWS,COLS> operator*(double a, Matrix<ROWS,COLS> b) {
+inline Matrix<ROWS,COLS> operator*(float a, Matrix<ROWS,COLS> b) {
     b *= a;
     return b;
 }
 
 template <size_t ROWS, size_t COLS>
-inline Matrix<ROWS,COLS> operator/(Matrix<ROWS,COLS> a, double b) {
+inline Matrix<ROWS,COLS> operator/(Matrix<ROWS,COLS> a, float b) {
     a /= b;
     return a;
 }
@@ -118,17 +131,12 @@ Matrix<N, N> det(const Matrix<N, N>& m) {
 
 template <size_t ROWS, size_t COLS>
 std::ostream& operator<<(std::ostream& stream, const Matrix<ROWS,COLS>& m) {
-    std::string s{'\n'};
-    for (size_t row = 0; row < ROWS; row++) {
-        for (size_t col = 0; col < COLS - 1; col++) {
-            s += std::to_string(m[row, col]);
-            s += "\t";
-        }
-        s += std::to_string(m[row,COLS-1]);
-        s += "\n";
-    }
-    s.pop_back();
-    return stream << s;
+    return stream << m.toString();
+}
+
+template <size_t ROWS, size_t COLS>
+Matrix<ROWS,COLS> merp(const Matrix<ROWS, COLS>& m1, const Matrix<ROWS, COLS>& m2, float) {
+
 }
 
 #endif // MATRIX_HPP

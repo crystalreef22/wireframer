@@ -6,12 +6,12 @@
 
 template <size_t N>
 struct Vec {
-    double elements[N];
+    float elements[N];
 
-    inline double& operator[](size_t n) {
+    inline float& operator[](size_t n) {
         return elements[n];
     }
-    inline const double& operator[](size_t n) const {
+    inline const float& operator[](size_t n) const {
         return elements[n];
     }
 
@@ -27,17 +27,35 @@ struct Vec {
         }
         return *this;
     }
-    inline Vec<N>& operator*=(double v) {
+    inline Vec<N>& operator*=(float v) {
         for (size_t i = 0; i < N; i++) {
             elements[i] = elements[i] * v;
         }
         return *this;
     }
-    inline Vec<N>& operator/=(double v) {
+    inline Vec<N>& operator/=(float v) {
         for (size_t i = 0; i < N; i++) {
             elements[i] = elements[i] / v;
         }
         return *this;
+    }
+
+    Vec<N+1> append(float x) {
+        Vec<N+1> result;
+        for (int i = 0; i < N; i++) {
+            result[i]=elements[i];
+        }
+        result[N] = x;
+        return result;
+    }
+
+    template<size_t M>
+    Vec<M> truncate() {
+        Vec<M> result;
+        for (int i = 0; i < M; i++) {
+            result[i]=elements[i];
+        }
+        return result;
     }
 };
 
@@ -63,32 +81,32 @@ inline Vec<N> operator-(Vec<N> a, const Vec<N> &b) {
 }
 
 template <size_t N>
-inline Vec<N> operator*(double a, Vec<N> b) {
+inline Vec<N> operator*(float a, Vec<N> b) {
     b *= a;
     return b;
 }
 
 template <size_t N>
-inline Vec<N> operator*(Vec<N> a, double b) {
+inline Vec<N> operator*(Vec<N> a, float b) {
     a *= b;
     return a;
 }
 
 template <size_t N>
-inline Vec<N> operator/(double a, Vec<N> b) {
+inline Vec<N> operator/(float a, Vec<N> b) {
     b /= a;
     return b;
 }
 
 template <size_t N>
-inline Vec<N> operator/(Vec<N> a, double b) {
+inline Vec<N> operator/(Vec<N> a, float b) {
     a /= b;
     return a;
 }
 
 template <size_t N>
-double dot(const Vec<N>& a, const Vec<N>& b) {
-    double result{0};
+float dot(const Vec<N>& a, const Vec<N>& b) {
+    float result{0};
     for (size_t i = 0; i < N; i++) {
         result += a[i]*b[i];
     }

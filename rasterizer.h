@@ -6,26 +6,43 @@
 #include "matrix.hpp"
 #include <cstddef>
 
-class SDL_Renderer;
+struct SDL_Renderer;
 
 
 class Rasterizer {
 public:
-    explicit Rasterizer(std::vector<Vec3> vertices, std::vector<std::pair<size_t,size_t>> edges);
+    explicit Rasterizer(const std::vector<Vec3>& vertices, const std::vector<std::pair<size_t,size_t>>& edges);
     Rasterizer();
 
-    void wireframe(SDL_Renderer* renderer, int x, int y, int w, int h, double scale);
+    void wireframe(SDL_Renderer* renderer, int x, int y, int w, int h, float scale);
 
-    Matrix<2,3> projection {
-        1,0,0,
-        0,1,0
+    enum PointDispMode : int {
+        DISP_OFF = 0,
+        DISP_COORDS = 1,
+        DISP_PROJECTED = 2
     };
+    PointDispMode pointDispMode{0};
+    bool drawPoint(SDL_Renderer* renderer, Vec4 pt, int x, int y, int w, int h, float scale);
+    void drawVertices(SDL_Renderer* renderer, int x, int y, int w, int h, float scale);
+
+
+    bool perspectiveDivide{true};
+
+    Matrix<4,4> projection {
+        1,0,0,0,
+        0,1,0,0,
+        0,0,0,0,
+        0,0,0,1
+    };
+
+    void loadFromObj(const std::string& filepath);
+    bool clip{false};
 private:
     std::vector<Vec3> vertices;
     std::vector<std::pair<size_t, size_t>> edges;
 
-    int toScreenX(double x, int sw);
-    int toScreenY(double y, int sh);
+    int toScreenX(float x, int sw);
+    int toScreenY(float y, int sh);
 };
 
 #endif // RASTERIZER_H

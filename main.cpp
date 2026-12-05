@@ -5,6 +5,7 @@
 #include <SDL3/SDL_init.h>
 
 #include <imgui.h>
+#include <imgui_stdlib.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
 
@@ -12,6 +13,9 @@
 #include "vec.hpp"
 #include "matrix.hpp"
 #include <algorithm>
+#include <numbers>
+#include <unistd.h>
+#include <cmath>
 
 // todo read https://github.com/ocornut/imgui/blob/master/examples/example_sdl3_sdlrenderer3/main.cpp
 
@@ -66,11 +70,17 @@ int main (int argc, char *argv[]) {
 
     Rasterizer rasterizer{};
 
+    Vec4 pt{1,2,0,1};
+    bool ptEnabled{false};
+    bool drawVertices{false};
+    bool drawWireframe{true};
+
     // main loop
     bool quit{false};
     SDL_Event event;
 
-    double scale;
+
+    std::string filepath;
 
     while (!quit) {
         while (SDL_PollEvent(&event)) {
@@ -89,16 +99,126 @@ int main (int argc, char *argv[]) {
         ImGui::ShowDemoWindow();
 
         ImGui::Begin("hi");
-            float minscale = 0;
-            ImGui::DragScalar("scale", ImGuiDataType_Double, &scale, 0.01, &minscale, nullptr);
+            static float minscale = 0;
+            static float scale{0.5};
+            ImGui::DragScalar("scale", ImGuiDataType_Float, &scale, 0.01, &minscale, nullptr);
 
-            ImGui::Text("Matrix");
-            ImGui::PushID("matrix row 1");
-                ImGui::DragScalarN("", ImGuiDataType_Double, rasterizer.projection.elements, 3, 0.01);
-            ImGui::PopID();
-            ImGui::PushID("matrix row 2");
-                ImGui::DragScalarN("", ImGuiDataType_Double, rasterizer.projection.elements + 3, 3, 0.01);
-            ImGui::PopID();
+            static int mode{0};
+            if(ImGui::Combo("Demonstration:", &mode, "Square\0Affine\0Everything\0\0")) {
+                rasterizer.projection = { 1,0,0,0,
+                                         0,1,0,0,
+                                         0,0,0,0,
+                                         0,0,0,1
+                };
+                pt = {1,2,0,1};
+            }
+
+            ImGui::Checkbox("draw vertices", &drawVertices);
+            ImGui::Checkbox("draw wireframe", &drawWireframe);
+
+            int tmp_pdm = rasterizer.pointDispMode;
+            if (ImGui::Combo("point display mode", &tmp_pdm, "Off\0Coords\0Projected\0\0"))
+                rasterizer.pointDispMode = static_cast<Rasterizer::PointDispMode>(tmp_pdm);
+
+            ImGui::Checkbox("clip", &rasterizer.clip);
+
+            static bool editRawMatrix;
+            ImGui::Checkbox("Edit raw matrix", &editRawMatrix);
+            if (!editRawMatrix) {
+                static float pitch, roll, yaw;
+
+                ImGui::Text("Rotation matrix:");
+                ImGui::DragFloat("Yaw", &yaw, 0.01);
+
+                if (yaw >= std::numbers::pi) yaw -= 2*std::numbers::pi;
+                if (yaw < -std::numbers::pi) yaw += 2*std::numbers::pi;
+
+                Matrix<4,4> rot{
+                    std::cos(yaw),-std::sin(yaw),0,0,
+                    std::sin(yaw),std::cos(yaw),0,0,
+                    0,0,1,0,
+                    0,0,0,1
+                };
+
+                ImGui::DragFloat("Pitch", &pitch, 0.01);
+
+                if (pitch >= std::numbers::pi) pitch -= 2*std::numbers::pi;
+                if (pitch < -std::numbers::pi) pitch += 2*std::numbers::pi;
+
+                rot = rot * Matrix<4,4>{1,0,0,0,
+                                 0,std::cos(pitch),-std::sin(pitch),0,
+                                 0,std::sin(pitch),std::cos(pitch),0,
+                                0,0,0,1};
+
+                ImGui::DragFloat("Roll", &roll, 0.01);
+
+                if (roll >= std::numbers::pi) roll -= 2*std::numbers::pi;
+                if (roll < -std::numbers::pi) roll += 2*std::numbers::pi;
+
+                rot = rot * Matrix<4,4>{
+                    std::cos(roll),0,std::sin(roll),0,
+                    0,1,0,0,
+                    -std::sin(roll),0,std::cos(roll),0,
+                    0,0,0,1
+                };
+
+
+
+                ImGui::TextUnformatted(rot.toString().c_str());
+
+                static float perspf;
+                ImGui::Text("Perspective matrix:");
+                ImGui::DragFloat("focal length", &perspf, 0.01);
+                Matrix<4,4> persp{perspf,0,0,0,0,perspf,0,0,0,0,1,0,0,0,-1,1};
+                ImGui::TextUnformatted(persp.toString().c_str());
+
+                static Matrix<4,4> position{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
+                ImGui::Text("Position matrix:");
+                ImGui::DragFloat("X", &position[0,3], 0.01);
+                ImGui::DragFloat("Y", &position[1,3], 0.01);
+                ImGui::DragFloat("Z", &position[2,3], 0.01);
+                ImGui::TextUnformatted(position.toString().c_str());
+
+                rasterizer.projection = persp * rot * position;
+            }
+
+            ImGui::BeginDisabled(!editRawMatrix);
+                ImGui::Text("Matrix");
+                ImGui::PushID("matrix row 1");
+                    ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements, 4, 0.01);
+                ImGui::PopID();
+                ImGui::PushID("matrix row 2");
+                    ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 4, 4, 0.01);
+                ImGui::PopID();
+                ImGui::PushID("matrix row 3");
+                    ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 8, 4, 0.01);
+                ImGui::PopID();
+                ImGui::PushID("matrix row 4");
+                    ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 12, 4, 0.01);
+                ImGui::PopID();
+            ImGui::EndDisabled();
+
+            ImGui::Checkbox("multiply", &rasterizer.perspectiveDivide);
+
+            ImGui::Checkbox("Point Demo", &ptEnabled);
+            if (ptEnabled) {
+                static Vec4 tmp_pt = pt;
+                ImGui::DragFloat4("Point", pt.elements, 0.01f);
+                static float ptmult{1};
+                ImGui::DragFloat("multiply the whole vector", &ptmult, 0.1);
+                if (ImGui::IsItemActivated()) tmp_pt = pt;
+                if (ImGui::IsItemActive()) pt = tmp_pt * ptmult;
+                if (ImGui::IsItemDeactivatedAfterEdit()) {
+                    pt = tmp_pt * ptmult;
+                    ptmult = 1;
+                }
+            }
+
+
+            ImGui::InputText("filepath", &filepath);
+            if (ImGui::Button("load file")) {
+                rasterizer.loadFromObj(filepath);
+            }
         ImGui::End();
 
         ImGui::Render();
@@ -112,11 +232,27 @@ int main (int argc, char *argv[]) {
         int winw, winh;
         SDL_GetWindowSizeInPixels(window, &winw, &winh);
         int size = std::min(winw, winh);
-        rasterizer.wireframe(renderer, 0, 0, size, size, scale);
+        if (drawWireframe) {
+            rasterizer.wireframe(renderer, 0, 0, size, size, scale);
+        }
+        SDL_SetRenderDrawColorFloat(renderer,1.0f,0,0, SDL_ALPHA_OPAQUE_FLOAT);
+        if (ptEnabled) {
+            rasterizer.drawPoint(renderer, pt, 0,0,size,size,scale);
+        }
+        if (drawVertices) {
+            rasterizer.drawVertices(renderer, 0,0,size,size,scale);
+        }
 
-        SDL_SetRenderDrawColorFloat(renderer, 0.2, 0.2, 0.2, SDL_ALPHA_OPAQUE_FLOAT);  // draw black
-        SDL_RenderFillRect(renderer, new SDL_FRect{(float)size, 0, (float)(winw-size), (float)(winh)});
-        SDL_RenderFillRect(renderer, new SDL_FRect{0,(float)size, (float)(winw), (float)(winh-size)});
+        SDL_SetRenderDrawColorFloat(renderer, 1, 0, 0, SDL_ALPHA_OPAQUE_FLOAT);  // draw viewbox
+
+        SDL_FRect tmp {size-0.5f*scale*size, size-0.5f*scale*size, scale*size,scale*size};
+        SDL_RenderRect(renderer, &tmp);
+
+        SDL_SetRenderDrawColorFloat(renderer, 0.2, 0.2, 0.2, SDL_ALPHA_OPAQUE_FLOAT);  // draw coverer
+        tmp = {(float)size, 0, (float)(winw-size), (float)(winh)};
+        SDL_RenderFillRect(renderer, &tmp);
+        tmp = {0,(float)size, (float)(winw), (float)(winh-size)};
+        SDL_RenderFillRect(renderer, &tmp);
 
 
         // render imgui window
