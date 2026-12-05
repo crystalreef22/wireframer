@@ -40,7 +40,7 @@ struct Vec {
         return *this;
     }
 
-    Vec<N+1> append(float x) {
+    Vec<N+1> append(float x) const {
         Vec<N+1> result;
         for (int i = 0; i < N; i++) {
             result[i]=elements[i];
@@ -93,9 +93,12 @@ inline Vec<N> operator*(Vec<N> a, float b) {
 }
 
 template <size_t N>
-inline Vec<N> operator/(float a, Vec<N> b) {
-    b /= a;
-    return b;
+inline Vec<N> operator/(float a, const Vec<N>& b) {
+    Vec<N> res;
+    for (size_t i = 0; i < N; i++) {
+        res.elements[i] = a / b.elements[i];
+    }
+    return res;
 }
 
 template <size_t N>
@@ -126,6 +129,15 @@ std::ostream& operator<<(std::ostream& stream, const Vec<N>& v) {
     }
     s += std::to_string(v[N-1]);
     return stream << '<' << s << '>';
+}
+
+template <size_t N>
+inline Vec<N> lerp(const Vec<N>& a, const Vec<N>& b, float percent) {
+    Vec<N> result;
+    for (int i = 0; i < N; i++) {
+        result[i] = std::lerp(a[i],b[i],percent);
+    }
+    return result;
 }
 
 typedef Vec<2> Vec2;

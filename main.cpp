@@ -125,7 +125,14 @@ int main (int argc, char *argv[]) {
             static bool editRawMatrix;
             ImGui::Checkbox("Edit raw matrix", &editRawMatrix);
             if (!editRawMatrix) {
-                static float pitch, roll, yaw;
+                static float pitch{0}, roll{0}, yaw{0};
+                static float perspf{1};
+                static Matrix<4,4> position{1,0,0,0,0,1,0,0,0,0,1,-1,0,0,0,1};
+                if (ImGui::Button("reset")) {
+                    pitch = roll = yaw = 0;
+                    perspf = 1;
+                    position = {1,0,0,0,0,1,0,0,0,0,1,-1,0,0,0,1};
+                }
 
                 ImGui::Text("Rotation matrix:");
                 ImGui::DragFloat("Yaw", &yaw, 0.01);
@@ -166,13 +173,11 @@ int main (int argc, char *argv[]) {
 
                 ImGui::TextUnformatted(rot.toString().c_str());
 
-                static float perspf;
                 ImGui::Text("Perspective matrix:");
-                ImGui::DragFloat("focal length", &perspf, 0.01);
-                Matrix<4,4> persp{perspf,0,0,0,0,perspf,0,0,0,0,1,0,0,0,-1,1};
+                ImGui::DragFloat("focal length", &perspf, 0.01,0,0,std::to_string(1/perspf).c_str());
+                Matrix<4,4> persp{1,0,0,0,0,1,0,0,0,0,1,0,0,0,-perspf,1}; // FIXME: clipping doesnt account for persp
                 ImGui::TextUnformatted(persp.toString().c_str());
 
-                static Matrix<4,4> position{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
                 ImGui::Text("Position matrix:");
                 ImGui::DragFloat("X", &position[0,3], 0.01);
                 ImGui::DragFloat("Y", &position[1,3], 0.01);
@@ -245,7 +250,7 @@ int main (int argc, char *argv[]) {
 
         SDL_SetRenderDrawColorFloat(renderer, 1, 0, 0, SDL_ALPHA_OPAQUE_FLOAT);  // draw viewbox
 
-        SDL_FRect tmp {size-0.5f*scale*size, size-0.5f*scale*size, scale*size,scale*size};
+        SDL_FRect tmp {(size-scale*size)/2, (size-scale*size)/2, scale*size,scale*size};
         SDL_RenderRect(renderer, &tmp);
 
         SDL_SetRenderDrawColorFloat(renderer, 0.2, 0.2, 0.2, SDL_ALPHA_OPAQUE_FLOAT);  // draw coverer

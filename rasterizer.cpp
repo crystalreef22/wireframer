@@ -39,8 +39,24 @@ void Rasterizer::wireframe(SDL_Renderer *renderer, int x, int y, int w, int h, f
     for (std::pair<size_t, size_t> edge : edges) {
         Vec4 a1 = projection * vertices[edge.first].append(1);
         Vec4 a2 = projection * vertices[edge.second].append(1);
-        Vec2 v1 = perspectiveDivide ? a1.truncate<2>() / a1[3] : a1.truncate<2>();
-        Vec2 v2 = perspectiveDivide ? a2.truncate<2>() / a2[3] : a2.truncate<2>();
+
+        // do clip
+        if (clip && (a1[2] > 0.0 || a2[2] > 0.0)) {
+            if (a1[2] > 0.0 && a2[2] > 0.0) continue;
+            float percentclip;
+            if (a1[2] > 0.0) {
+                percentclip = 1- a2[2]/(a2[2]-a1[2]);
+                a1 = lerp(a1, a2, percentclip);
+            }
+            else {
+                percentclip = 1- a1[2]/(a1[2]-a2[2]);
+                a2 = lerp(a2, a1, percentclip);
+            }
+        }
+
+        Vec2 v1 = perspectiveDivide ? a1[3] / a1.truncate<2>() : a1.truncate<2>();
+        Vec2 v2 = perspectiveDivide ? a2[3] / a2.truncate<2>() : a2.truncate<2>(); // FIXME: which divide way
+
         SDL_RenderLine(renderer,
                        toScreenX(v1[0]*scale, w) + x,
                        toScreenY(v1[1]*scale, h) + y,
@@ -52,9 +68,9 @@ void Rasterizer::wireframe(SDL_Renderer *renderer, int x, int y, int w, int h, f
 
 bool Rasterizer::drawPoint(SDL_Renderer *renderer, Vec4 pt, int x, int y, int w, int h, float scale) {
     Vec4 a1 = projection * pt;
-    Vec3 v1 = perspectiveDivide ? a1.truncate<3>() / a1[3] : a1.truncate<3>();
+    Vec3 v1 = perspectiveDivide ? a1[3] / a1.truncate<3>() : a1.truncate<3>();
 
-    if (clip && a1[2] >= 0.0) return false;
+    if (clip && a1[2] > 0.0) return false;
 
     int fx = toScreenX(v1[0]*scale, w)+x;
     int fy = toScreenY(v1[1]*scale, h)+y;
@@ -83,7 +99,7 @@ bool Rasterizer::drawPoint(SDL_Renderer *renderer, Vec4 pt, int x, int y, int w,
 }
 
 void Rasterizer::drawVertices(SDL_Renderer *renderer, int x, int y, int w, int h, float scale) {
-    for (Vec3 v : vertices) {
+    for (const Vec3& v : vertices) {
         drawPoint(renderer, v.append(1), x, y, w, h, scale);
     }
 }

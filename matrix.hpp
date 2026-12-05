@@ -84,9 +84,24 @@ inline Matrix<ROWS,COLS> operator*(float a, Matrix<ROWS,COLS> b) {
 }
 
 template <size_t ROWS, size_t COLS>
+inline Matrix<ROWS,COLS> operator*(Matrix<ROWS,COLS> a, float b) {
+    b *= a;
+    return b;
+}
+
+template <size_t ROWS, size_t COLS>
 inline Matrix<ROWS,COLS> operator/(Matrix<ROWS,COLS> a, float b) {
     a /= b;
     return a;
+}
+
+template <size_t ROWS, size_t COLS>
+inline Matrix<ROWS,COLS> operator/(float a, const Matrix<ROWS,COLS>& b) {
+    Matrix<ROWS, COLS> res;
+    for (size_t i = 0; i < ROWS*COLS; i++) {
+        res = a / b.elements[i];
+    }
+    return res;
 }
 
 template <size_t ROWS, size_t COLS>
@@ -134,9 +149,5 @@ std::ostream& operator<<(std::ostream& stream, const Matrix<ROWS,COLS>& m) {
     return stream << m.toString();
 }
 
-template <size_t ROWS, size_t COLS>
-Matrix<ROWS,COLS> merp(const Matrix<ROWS, COLS>& m1, const Matrix<ROWS, COLS>& m2, float) {
-
-}
 
 #endif // MATRIX_HPP
