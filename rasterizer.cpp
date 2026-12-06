@@ -54,8 +54,8 @@ void Rasterizer::wireframe(SDL_Renderer *renderer, int x, int y, int w, int h, f
             }
         }
 
-        Vec2 v1 = perspectiveDivide ? a1[3] / a1.truncate<2>() : a1.truncate<2>();
-        Vec2 v2 = perspectiveDivide ? a2[3] / a2.truncate<2>() : a2.truncate<2>(); // FIXME: which divide way
+        Vec2 v1 = perspectiveDivide ? a1.truncate<2>() / a1[3] : a1.truncate<2>();
+        Vec2 v2 = perspectiveDivide ? a2.truncate<2>() / a2[3] : a2.truncate<2>();
 
         SDL_RenderLine(renderer,
                        toScreenX(v1[0]*scale, w) + x,
@@ -68,7 +68,7 @@ void Rasterizer::wireframe(SDL_Renderer *renderer, int x, int y, int w, int h, f
 
 bool Rasterizer::drawPoint(SDL_Renderer *renderer, Vec4 pt, int x, int y, int w, int h, float scale) {
     Vec4 a1 = projection * pt;
-    Vec3 v1 = perspectiveDivide ? a1[3] / a1.truncate<3>() : a1.truncate<3>();
+    Vec3 v1 = perspectiveDivide ? a1.truncate<3>() / a1[3] : a1.truncate<3>();
 
     if (clip && a1[2] > 0.0) return false;
 

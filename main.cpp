@@ -175,7 +175,7 @@ int main (int argc, char *argv[]) {
 
                 ImGui::Text("Perspective matrix:");
                 ImGui::DragFloat("focal length", &perspf, 0.01,0,0,std::to_string(1/perspf).c_str());
-                Matrix<4,4> persp{1,0,0,0,0,1,0,0,0,0,1,0,0,0,-perspf,1}; // FIXME: clipping doesnt account for persp
+                Matrix<4,4> persp{1,0,0,0,0,1,0,0,0,0,1,0,0,0,-perspf,1-perspf}; // FIXME: clipping doesnt account for persp
                 ImGui::TextUnformatted(persp.toString().c_str());
 
                 ImGui::Text("Position matrix:");
