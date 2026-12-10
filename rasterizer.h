@@ -22,6 +22,8 @@ public:
         DISP_PROJECTED = 2
     };
     PointDispMode pointDispMode{0};
+    bool pointDisp2D{false};
+
     bool drawPoint(SDL_Renderer* renderer, Vec4 pt, int x, int y, int w, int h, float scale);
     void drawVertices(SDL_Renderer* renderer, int x, int y, int w, int h, float scale);
 

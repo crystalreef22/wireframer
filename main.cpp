@@ -74,6 +74,7 @@ int main (int argc, char *argv[]) {
     bool ptEnabled{false};
     bool drawVertices{false};
     bool drawWireframe{true};
+    bool drawSquare{true};
 
     // main loop
     bool quit{false};
@@ -103,27 +104,61 @@ int main (int argc, char *argv[]) {
             static float scale{0.5};
             ImGui::DragScalar("scale", ImGuiDataType_Float, &scale, 0.01, &minscale, nullptr);
 
-            static int mode{0};
-            if(ImGui::Combo("Demonstration:", &mode, "Square\0Affine\0Everything\0\0")) {
+            enum Mode : int {
+                VECTOR = 0,
+                SQUARE,
+                HOMOGENEOUS,
+                EVERYTHING
+            };
+
+            static int mode{EVERYTHING};
+            static bool editRawMatrix;
+            if(ImGui::Combo("Demonstration:", &mode, "Vector\0Square\0Homogeneous\0Everything\0\0")) {
                 rasterizer.projection = { 1,0,0,0,
                                          0,1,0,0,
                                          0,0,0,0,
                                          0,0,0,1
                 };
-                pt = {1,2,0,1};
+
+                rasterizer.pointDisp2D = false;
+                switch(mode) {
+                case 0:
+                    drawVertices = false;
+                    drawWireframe = false;
+                    rasterizer.pointDispMode = Rasterizer::DISP_PROJECTED;
+                    ptEnabled = true;
+                    rasterizer.projection = { 1,0,0,0,
+                                             0,1,0,0,
+                                             0,0,0,0,
+                                             0,0,1,1
+                    };
+                    editRawMatrix = true;
+                    rasterizer.pointDisp2D = true;
+                    pt = {1,2,0,1};
+                    break;
+                case 1:
+                    rasterizer.pointDisp2D = true;
+                    break;
+                default:
+                }
             }
 
-            ImGui::Checkbox("draw vertices", &drawVertices);
-            ImGui::Checkbox("draw wireframe", &drawWireframe);
+            if (mode != VECTOR) {
+                ImGui::Checkbox("draw vertices", &drawVertices);
+                ImGui::Checkbox("draw wireframe", &drawWireframe);
+            }
+            ImGui::Checkbox("draw square", &drawSquare);
 
             int tmp_pdm = rasterizer.pointDispMode;
             if (ImGui::Combo("point display mode", &tmp_pdm, "Off\0Coords\0Projected\0\0"))
                 rasterizer.pointDispMode = static_cast<Rasterizer::PointDispMode>(tmp_pdm);
 
-            ImGui::Checkbox("clip", &rasterizer.clip);
+            if (mode >= EVERYTHING)
+                ImGui::Checkbox("clip (broken)", &rasterizer.clip);
 
-            static bool editRawMatrix;
-            ImGui::Checkbox("Edit raw matrix", &editRawMatrix);
+
+            if (mode >= EVERYTHING)
+                ImGui::Checkbox("Edit raw matrix", &editRawMatrix);
             if (!editRawMatrix) {
                 static float pitch{0}, roll{0}, yaw{0};
                 static float perspf{1};
@@ -187,23 +222,26 @@ int main (int argc, char *argv[]) {
                 rasterizer.projection = persp * rot * position;
             }
 
-            ImGui::BeginDisabled(!editRawMatrix);
-                ImGui::Text("Matrix");
-                ImGui::PushID("matrix row 1");
-                    ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements, 4, 0.01);
-                ImGui::PopID();
-                ImGui::PushID("matrix row 2");
-                    ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 4, 4, 0.01);
-                ImGui::PopID();
-                ImGui::PushID("matrix row 3");
-                    ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 8, 4, 0.01);
-                ImGui::PopID();
-                ImGui::PushID("matrix row 4");
-                    ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 12, 4, 0.01);
-                ImGui::PopID();
-            ImGui::EndDisabled();
+            if (mode >= SQUARE) {
+                ImGui::BeginDisabled(!editRawMatrix);
+                int s = (mode >= HOMOGENEOUS) ? 4 : 3; // hide matrix row col 4 in some modes
+                    ImGui::Text("Matrix");
+                    ImGui::PushID("matrix row 1");
+                        ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements, s, 0.01);
+                    ImGui::PopID();
+                    ImGui::PushID("matrix row 2");
+                        ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 4, s, 0.01);
+                    ImGui::PopID();
+                    ImGui::PushID("matrix row 3");
+                        ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 8, s, 0.01);
+                    ImGui::PopID();
+                    ImGui::PushID("matrix row 4");
+                        ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 12, s, 0.01);
+                    ImGui::PopID();
+                ImGui::EndDisabled();
+            }
 
-            ImGui::Checkbox("multiply", &rasterizer.perspectiveDivide);
+            ImGui::Checkbox("divide by w", &rasterizer.perspectiveDivide);
 
             ImGui::Checkbox("Point Demo", &ptEnabled);
             if (ptEnabled) {
@@ -250,8 +288,11 @@ int main (int argc, char *argv[]) {
 
         SDL_SetRenderDrawColorFloat(renderer, 1, 0, 0, SDL_ALPHA_OPAQUE_FLOAT);  // draw viewbox
 
-        SDL_FRect tmp {(size-scale*size)/2, (size-scale*size)/2, scale*size,scale*size};
-        SDL_RenderRect(renderer, &tmp);
+        SDL_FRect tmp;
+        if (drawSquare) {
+            tmp = {(size-scale*size)/2, (size-scale*size)/2, scale*size,scale*size};
+            SDL_RenderRect(renderer, &tmp);
+        }
 
         SDL_SetRenderDrawColorFloat(renderer, 0.2, 0.2, 0.2, SDL_ALPHA_OPAQUE_FLOAT);  // draw coverer
         tmp = {(float)size, 0, (float)(winw-size), (float)(winh)};

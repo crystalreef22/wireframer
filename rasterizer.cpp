@@ -41,10 +41,10 @@ void Rasterizer::wireframe(SDL_Renderer *renderer, int x, int y, int w, int h, f
         Vec4 a2 = projection * vertices[edge.second].append(1);
 
         // do clip
-        if (clip && (a1[2] > 0.0 || a2[2] > 0.0)) {
-            if (a1[2] > 0.0 && a2[2] > 0.0) continue;
+        if (clip && (a1[2] > 0.1 || a2[2] > 0.1)) {
+            if (a1[2] > 0.1 && a2[2] > 0.1) continue;
             float percentclip;
-            if (a1[2] > 0.0) {
+            if (a1[2] > 0.1) {
                 percentclip = 1- a2[2]/(a2[2]-a1[2]);
                 a1 = lerp(a1, a2, percentclip);
             }
@@ -85,12 +85,12 @@ bool Rasterizer::drawPoint(SDL_Renderer *renderer, Vec4 pt, int x, int y, int w,
     case DISP_COORDS: {
         Vec4 p = pt / pt[3]; p[3] = 1;
         disp = "(" + std::to_string(p[0]) + ", " +  std::to_string(p[1]);
-        disp +=     + ", " + std::to_string(p[2]);
+        if (!pointDisp2D) disp +=     + ", " + std::to_string(p[2]);
         disp += ")";
         break; }
     case DISP_PROJECTED:
         disp = "(" + std::to_string(v1[0]) + ", " +  std::to_string(v1[1]);
-        disp +=     + ", " + std::to_string(v1[2]);
+        if (!pointDisp2D) disp +=     + ", " + std::to_string(v1[2]);
         disp += ")";
         break;
     }
@@ -118,7 +118,7 @@ void Rasterizer::loadFromObj(const std::string& filepath) {
             std::istringstream ss{s};
             ss.ignore(2);
             Vec3 point;
-            ss >> point[0] >> point[1] >> point[2];
+            ss >> point[0] >> point[2] >> point[1];
             float w;
             if (ss >> w) {
                 point /= w;
