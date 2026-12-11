@@ -28,7 +28,7 @@ int main (int argc, char *argv[]) {
     }
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
-    if (!SDL_CreateWindowAndRenderer("Cube Wireframe with Linear Transformations", 1920, 1080, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
+    if (!SDL_CreateWindowAndRenderer("Wireframe demo", 1920, 1080, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
         SDL_Log("Couldn't create window/renderer: %s", SDL_GetError());
         SDL_Quit();
         return 1;
@@ -97,7 +97,7 @@ int main (int argc, char *argv[]) {
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
-        ImGui::ShowDemoWindow();
+        // ImGui::ShowDemoWindow();
 
         ImGui::Begin("hi");
             static float minscale = 0;
@@ -106,21 +106,24 @@ int main (int argc, char *argv[]) {
 
             enum Mode : int {
                 VECTOR = 0,
+                SQUARE_LIN,
                 SQUARE,
-                HOMOGENEOUS,
-                EVERYTHING
+                CUBE,
+                FULL
             };
 
-            static int mode{EVERYTHING};
+            static int mode{FULL};
             static bool editRawMatrix;
-            if(ImGui::Combo("Demonstration:", &mode, "Vector\0Square\0Homogeneous\0Everything\0\0")) {
+            if(ImGui::Combo("Demonstration:", &mode, "Vector\0Square (linear)\0Square(homogeneous)\0Cube\0Full\0\0") | ImGui::Button("reset")) {
                 rasterizer.projection = { 1,0,0,0,
                                          0,1,0,0,
-                                         0,0,0,0,
+                                         0,0,1,0,
                                          0,0,0,1
                 };
 
                 rasterizer.pointDisp2D = false;
+                rasterizer.clip = false;
+                editRawMatrix = true;
                 switch(mode) {
                 case 0:
                     drawVertices = false;
@@ -130,15 +133,62 @@ int main (int argc, char *argv[]) {
                     rasterizer.projection = { 1,0,0,0,
                                              0,1,0,0,
                                              0,0,0,0,
-                                             0,0,1,1
+                                             0,0,1,0
                     };
-                    editRawMatrix = true;
                     rasterizer.pointDisp2D = true;
-                    pt = {1,2,0,1};
+                    pt = {1,2,1,1};
                     break;
                 case 1:
+                case 2:
+                    drawVertices = true;
+                    drawWireframe = true;
+                    rasterizer.pointDispMode = Rasterizer::DISP_PROJECTED;
+                    ptEnabled = false;
+                    rasterizer.projection = { 1,0,0,0,
+                                             0,1,0,0,
+                                             0,0,0,0,
+                                             0,0,1,0
+                    };
                     rasterizer.pointDisp2D = true;
+                    rasterizer.vertices = {
+                      { 1 , 1 , 1 },
+                      {-1 , 1 , 1 },
+                      {-1 ,-1 , 1 },
+                      { 1 ,-1 , 1 }
+                    };
+                    rasterizer.edges = {
+                        {0,1},
+                        {1,2},
+                        {2,3},
+                        {3,0},
+                    };
                     break;
+                case 3:
+                case 4:
+                    rasterizer.vertices = {
+                      { 1 , 1 , 1 },
+                      {-1 , 1 , 1 },
+                      {-1 ,-1 , 1 },
+                      { 1 ,-1 , 1 },
+                      { 1 , 1 ,-1 },
+                      {-1 , 1 ,-1 },
+                      {-1 ,-1 ,-1 },
+                      { 1 ,-1 ,-1 },
+                    };
+                    rasterizer.edges = {
+                        {0,1},
+                        {1,2},
+                        {2,3},
+                        {3,0},
+                        {0,4},
+                        {1,5},
+                        {2,6},
+                        {3,7},
+                        {4,5},
+                        {5,6},
+                        {6,7},
+                        {7,4}
+                    };
                 default:
                 }
             }
@@ -153,41 +203,30 @@ int main (int argc, char *argv[]) {
             if (ImGui::Combo("point display mode", &tmp_pdm, "Off\0Coords\0Projected\0\0"))
                 rasterizer.pointDispMode = static_cast<Rasterizer::PointDispMode>(tmp_pdm);
 
-            if (mode >= EVERYTHING)
+            if (mode >= FULL)
                 ImGui::Checkbox("clip (broken)", &rasterizer.clip);
 
 
-            if (mode >= EVERYTHING)
+            if (mode >= FULL)
                 ImGui::Checkbox("Edit raw matrix", &editRawMatrix);
             if (!editRawMatrix) {
                 static float pitch{0}, roll{0}, yaw{0};
                 static float perspf{1};
                 static Matrix<4,4> position{1,0,0,0,0,1,0,0,0,0,1,-1,0,0,0,1};
-                if (ImGui::Button("reset")) {
+                if (ImGui::Button("reset camera position")) {
                     pitch = roll = yaw = 0;
-                    perspf = 1;
+                    perspf = 0.8;
                     position = {1,0,0,0,0,1,0,0,0,0,1,-1,0,0,0,1};
                 }
 
                 ImGui::Text("Rotation matrix:");
-                ImGui::DragFloat("Yaw", &yaw, 0.01);
-
-                if (yaw >= std::numbers::pi) yaw -= 2*std::numbers::pi;
-                if (yaw < -std::numbers::pi) yaw += 2*std::numbers::pi;
-
-                Matrix<4,4> rot{
-                    std::cos(yaw),-std::sin(yaw),0,0,
-                    std::sin(yaw),std::cos(yaw),0,0,
-                    0,0,1,0,
-                    0,0,0,1
-                };
 
                 ImGui::DragFloat("Pitch", &pitch, 0.01);
 
                 if (pitch >= std::numbers::pi) pitch -= 2*std::numbers::pi;
                 if (pitch < -std::numbers::pi) pitch += 2*std::numbers::pi;
 
-                rot = rot * Matrix<4,4>{1,0,0,0,
+                Matrix<4,4> rot{1,0,0,0,
                                  0,std::cos(pitch),-std::sin(pitch),0,
                                  0,std::sin(pitch),std::cos(pitch),0,
                                 0,0,0,1};
@@ -198,9 +237,21 @@ int main (int argc, char *argv[]) {
                 if (roll < -std::numbers::pi) roll += 2*std::numbers::pi;
 
                 rot = rot * Matrix<4,4>{
-                    std::cos(roll),0,std::sin(roll),0,
+                    std::cos(roll),-std::sin(roll),0,0,
+                    std::sin(roll),std::cos(roll),0,0,
+                    0,0,1,0,
+                    0,0,0,1
+                };
+
+                ImGui::DragFloat("Yaw", &yaw, 0.01);
+
+                if (yaw >= std::numbers::pi) yaw -= 2*std::numbers::pi;
+                if (yaw < -std::numbers::pi) yaw += 2*std::numbers::pi;
+
+                rot = rot * Matrix<4,4>{
+                    std::cos(yaw),0,std::sin(yaw),0,
                     0,1,0,0,
-                    -std::sin(roll),0,std::cos(roll),0,
+                    -std::sin(yaw),0,std::cos(yaw),0,
                     0,0,0,1
                 };
 
@@ -222,9 +273,9 @@ int main (int argc, char *argv[]) {
                 rasterizer.projection = persp * rot * position;
             }
 
-            if (mode >= SQUARE) {
+            int s = (mode >= CUBE) ? 4 : ((mode == SQUARE_LIN) ? 2 : 3); // hide matrix row col 4 in some modes
+            if (mode >= SQUARE_LIN) {
                 ImGui::BeginDisabled(!editRawMatrix);
-                int s = (mode >= HOMOGENEOUS) ? 4 : 3; // hide matrix row col 4 in some modes
                     ImGui::Text("Matrix");
                     ImGui::PushID("matrix row 1");
                         ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements, s, 0.01);
@@ -232,12 +283,16 @@ int main (int argc, char *argv[]) {
                     ImGui::PushID("matrix row 2");
                         ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 4, s, 0.01);
                     ImGui::PopID();
+                    if (s == 4) {
                     ImGui::PushID("matrix row 3");
                         ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 8, s, 0.01);
                     ImGui::PopID();
+                    }
+                    if (s != 2) {
                     ImGui::PushID("matrix row 4");
                         ImGui::DragScalarN("", ImGuiDataType_Float, rasterizer.projection.elements + 12, s, 0.01);
                     ImGui::PopID();
+                    }
                 ImGui::EndDisabled();
             }
 
@@ -246,7 +301,7 @@ int main (int argc, char *argv[]) {
             ImGui::Checkbox("Point Demo", &ptEnabled);
             if (ptEnabled) {
                 static Vec4 tmp_pt = pt;
-                ImGui::DragFloat4("Point", pt.elements, 0.01f);
+                ImGui::DragScalarN("Point", ImGuiDataType_Float, pt.elements, s, 0.01f);
                 static float ptmult{1};
                 ImGui::DragFloat("multiply the whole vector", &ptmult, 0.1);
                 if (ImGui::IsItemActivated()) tmp_pt = pt;
@@ -258,9 +313,11 @@ int main (int argc, char *argv[]) {
             }
 
 
-            ImGui::InputText("filepath", &filepath);
-            if (ImGui::Button("load file")) {
-                rasterizer.loadFromObj(filepath);
+            if (mode >= FULL) {
+                ImGui::InputText("filepath", &filepath);
+                if (ImGui::Button("load file")) {
+                    rasterizer.loadFromObj(filepath);
+                }
             }
         ImGui::End();
 

@@ -39,9 +39,10 @@ public:
 
     void loadFromObj(const std::string& filepath);
     bool clip{false};
-private:
+
     std::vector<Vec3> vertices;
     std::vector<std::pair<size_t, size_t>> edges;
+private:
 
     int toScreenX(float x, int sw);
     int toScreenY(float y, int sh);
